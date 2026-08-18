@@ -1,0 +1,5 @@
+config.json
+.market_trends_cache.json
+__pycache__/
+*.pyc
+bot.log

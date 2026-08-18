@@ -1,0 +1,82 @@
+{
+  "email": "tu_email@ejemplo.com",
+  "password": "tu_contraseña",
+
+  "_comentario_league_team": "Déjalos en null para que el bot los detecte solos la primera vez (se imprimirán en el log para que los copies aquí y no tener que redescubrirlos cada vez).",
+  "league_id": null,
+  "team_id": null,
+
+  "dry_run": true,
+  "_comentario_dry_run": "Con dry_run=true el bot SOLO imprime lo que haría, no toca tu cuenta. Cámbialo a false cuando hayas verificado que todo pinta bien.",
+
+  "lineup": {
+    "enabled": true,
+    "avoid_injured_suspended": true,
+    "min_strikers": 2,
+    "_comentario_min_strikers": "Nunca alinea una formación con menos delanteros que este número (son los que más puntos dan si marcan), aunque otra formación con menos delanteros sumase más puntos esperados según el criterio de selección. Si no tienes suficientes delanteros disponibles (lesiones, plantilla corta) para cumplirlo, se relaja automáticamente en vez de dejarte sin alineación. 0 desactiva esta exigencia.",
+    "recent_form_weight": 0.0,
+    "_comentario_recent_form_weight": "0.0 = alinea por puntos acumulados de temporada (comportamiento de siempre). Un valor entre 0 y 1 mezcla eso con la forma reciente de cada jugador (media de sus últimas `recent_form_jornadas` jornadas) para priorizar a quien está en racha AHORA sobre quien vive de puntos de hace meses - más acorde con 'lo importante es ganar la jornada que viene'. Ojo: activar esto añade una llamada a la API por jugador de tu plantilla en cada ejecución. Prueba con 0.3-0.5 antes de irte a 1.0.",
+    "recent_form_jornadas": 5,
+    "assign_captain": true,
+    "_comentario_assign_captain": "Marca como capitán (puntos x2) al titular con más puntos esperados del once elegido. El campo 'captain' del payload se ha deducido leyendo la respuesta de GET .../lineup de una cuenta real, pero NO está verificado en escritura (ningún proyecto de referencia lo cubre) — tras el primer envío con dry_run=false, comprueba en la app oficial que el capitán se haya aplicado de verdad. Si la API lo rechaza o no hace nada, pon esto en false."
+  },
+
+  "market": {
+    "enabled": false,
+    "_comentario": "El módulo de mercado es el menos probado (no se ha podido validar contra una cuenta real). Déjalo en false hasta que hayas revisado con dry_run que las decisiones tienen sentido.",
+    "enabled_bids": false,
+    "enabled_sell": false,
+    "min_value_ratio": 3.0,
+    "min_budget_reserve": 1000000,
+    "max_bids_per_run": 3,
+    "base_overbid_pct": 0.10,
+    "max_overbid_pct": 0.35,
+    "_comentario_overbid": "Pujar justo el precio de salida casi nunca gana con más managers pujando por el mismo chollo. La puja real sube sobre ese precio: base_overbid_pct (10%) para un candidato justo en el umbral min_value_ratio, escalando proporcionalmente con lo bueno que sea el ratio (el doble de ratio = el doble de sobreprecio) hasta max_overbid_pct (35%) como tope.",
+    "worst_n_per_position_to_sell": 1,
+    "min_ratio_gap_to_sell_worst": 0.4,
+    "_comentario_min_ratio_gap_to_sell_worst": "El peor jugador (por puntos) de cada posición solo se marca para vender si su ratio puntos/valor de mercado se queda al menos este % por detrás (0.4 = 40%) del MEJOR ratio que tengas en tu plantilla en esa misma posición (titular o no). Así renuevas siempre al eslabón más débil de cada posición cuando de verdad desentona, sin vender a un suplente decente solo porque técnicamente era 'el peor de 2'. Pon null para volver al comportamiento incondicional (vender siempre al peor, sin mirar el hueco de ratio).",
+    "min_gain_pct_to_sell": null,
+    "_comentario_min_gain_pct_to_sell": "Gestión de patrimonio: además de vender al peor suplente por posición, pon aquí un % (p.ej. 0.25 = 25%) y el bot sugerirá vender cualquier suplente cuyo valor de mercado actual supere en ese % lo que pagaste por él (dato `purchasePrice` de la propia API, sin llamadas extra). Así aseguras la plusvalía antes de que el precio baje, en vez de esperar a que ese jugador sea 'el peor del banquillo'. null = desactivado (comportamiento de siempre).",
+    "use_recent_form": false,
+    "_comentario_use_recent_form": "Si es true, tanto las pujas como las ventas usan la forma reciente de cada jugador (no solo puntos de temporada / purchasePrice): mejores chollos en pujas (detecta jugadores en racha con acumulado aún bajo) y las ventas por plusvalía se marcan como más urgentes si el jugador está de capa caída. Añade una llamada a la API por jugador implicado (mercado + banquillo).",
+    "recent_form_weight": 0.5,
+    "recent_form_jornadas": 5,
+    "min_price_drop_pct_to_sell": null,
+    "_comentario_min_price_drop_pct_to_sell": "Requiere `market_trends.enabled=true`. Pon un % (p.ej. 3.0 = 3%) y el bot marcará como venta a cualquier suplente cuyo valor de mercado REAL (no una aproximación) esté cayendo más de ese % en futbolfantasy.com, aunque no tenga plusvalía ni sea el peor del banquillo todavía. Es la señal más fiable de 'jugador hinchado' que puede dar el bot. null = desactivado."
+  },
+
+  "clauses": {
+    "enabled": false,
+    "_comentario": "Clausulazos: ficha jugadores de OTROS managers de tu liga pagando su cláusula de rescisión. Es la acción más agresiva del bot (gasta presupuesto de golpe y le quita un jugador a alguien de tu liga sin negociación posible). Prueba primero con --dump-clauses y dry_run.",
+    "target_players": [],
+    "_comentario_target_players": "Nombres de jugadores concretos (tal y como aparecen en la API) que quieres fichar en cuanto su cláusula esté desbloqueada y te lo puedas permitir. No hace falta activar enabled_auto para que estos funcionen.",
+    "enabled_auto": false,
+    "_comentario_enabled_auto": "Si es true, además de target_players, el bot rastrea TODAS las cláusulas desbloqueadas de la liga y paga las que tengan buen ratio puntos/precio (igual que market.enabled_bids pero para cláusulas). Muy arriesgado: puede vaciarte el presupuesto y sentar mal en tu liga. Déjalo en false salvo que sepas lo que haces.",
+    "min_value_ratio": 5.0,
+    "min_budget_reserve": 2000000,
+    "max_per_run": 1,
+    "use_recent_form": false,
+    "_comentario_use_recent_form": "Igual que market.use_recent_form pero para el modo automático de clausulazos: el ratio usa forma reciente en vez de puntos de temporada.",
+    "recent_form_weight": 0.5,
+    "recent_form_jornadas": 5
+  },
+
+  "market_trends": {
+    "enabled": false,
+    "_comentario": "Datos REALES de subida/bajada de valor de mercado, obtenidos haciendo scraping de futbolfantasy.com (no es la API de LaLiga: es una web de terceros ajena a ti y a LaLiga). Si lo activas, se usa en market.min_price_drop_pct_to_sell y para enriquecer los motivos de pujas/clausulazos. Riesgo distinto al resto del bot: puede ir contra las condiciones de uso de esa web y puede romperse si cambian su HTML. Prueba primero con --dump-trends (no requiere login).",
+    "cache_ttl_hours": 24,
+    "_comentario_cache_ttl_hours": "El resultado del scraping se cachea en disco (.market_trends_cache.json) este número de horas, para no descargar la web en cada ejecución del bot."
+  },
+
+  "squad_balance": {
+    "enabled": true,
+    "_comentario": "Evita que pujas y clausulazos automáticos desequilibren tu plantilla (p.ej. acabar con 8 defensas y 0 delanteros). Si una posición ya está en su tope, ni las pujas ni el modo automático de clausulazos compran más ahí, aunque tengan mejor ratio puntos/precio que las demás — el hueco se lo lleva el siguiente mejor candidato en una posición que sí lo necesite. NO afecta a clauses.target_players (esos son decisiones tuyas explícitas, siempre se respetan).",
+    "position_limits": {"1": 2, "2": 6, "3": 6, "4": 4},
+    "_comentario_position_limits": "Tope de jugadores por posición (1=Portero, 2=Defensa, 3=Centrocampista, 4=Delantero). Los valores por defecto cubren cualquier formación habitual (3-5 defensas, 3-5 medios, 1-3 delanteros) con banquillo de sobra. Ajusta a tu gusto; pon enabled=false para pujar/clausular sin límite de posición (comportamiento previo a esta opción)."
+  },
+
+  "safety": {
+    "pause_trading_on_matchday_start": true,
+    "_comentario_pause_trading_on_matchday_start": "Pensado para un bot que corre todos los días: el día que abre la jornada actual (openingWeekDate de get_current_week, confirmado contra una cuenta real), el bot SOLO alinea — no pone en venta, no puja, no paga cláusulas. Al día siguiente vuelve a operar con normalidad. Si por lo que sea no se puede determinar la fecha (fallo de red...), se trata igual que si hoy fuera el día de apertura (por precaución). Pon esto en false para que el bot pueda comprar/vender cualquier día, incluido el de apertura."
+  }
+}
