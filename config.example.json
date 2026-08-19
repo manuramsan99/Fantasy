@@ -77,6 +77,29 @@
 
   "safety": {
     "pause_trading_on_matchday_start": true,
-    "_comentario_pause_trading_on_matchday_start": "Pensado para un bot que corre todos los días: el día que abre la jornada actual (openingWeekDate de get_current_week, confirmado contra una cuenta real), el bot SOLO alinea — no pone en venta, no puja, no paga cláusulas. Al día siguiente vuelve a operar con normalidad. Si por lo que sea no se puede determinar la fecha (fallo de red...), se trata igual que si hoy fuera el día de apertura (por precaución). Pon esto en false para que el bot pueda comprar/vender cualquier día, incluido el de apertura."
+    "_comentario_pause_trading_on_matchday_start": "Pensado para un bot que corre todos los días: el día que abre la jornada actual (openingWeekDate de get_current_week, confirmado contra una cuenta real), el bot SOLO alinea — no pone en venta, no puja, no paga cláusulas. Al día siguiente vuelve a operar con normalidad. Si por lo que sea no se puede determinar la fecha (fallo de red...), se trata igual que si hoy fuera el día de apertura (por precaución). Pon esto en false para que el bot pueda comprar/vender cualquier día, incluido el de apertura.",
+    "pre_matchday_boost": {
+      "enabled": true,
+      "days_before_closing": 1,
+      "_comentario": "Los días justo antes de que cierre la ventana de la jornada actual (closingWeekDate de la API — coincide con cuando arranca la siguiente) son la última oportunidad de arreglar una plantilla floja antes de que toque jugar con ella. Dentro de esa ventana (days_before_closing días o menos), sobrescribe EN MEMORIA (config.json no se toca) los umbrales de market/clauses de arriba con los de 'overrides', mucho más agresivos que los normales. Fuera de esa ventana, agresividad normal (la de arriba). enabled=false lo desactiva del todo.",
+      "overrides": {
+        "market": {
+          "min_value_ratio": 1.0,
+          "min_budget_reserve": 100000,
+          "max_bids_per_run": 10,
+          "base_overbid_pct": 0.25,
+          "max_overbid_pct": 0.7,
+          "worst_n_per_position_to_sell": 3,
+          "min_ratio_gap_to_sell_worst": 0.15,
+          "min_gain_pct_to_sell": 0.10
+        },
+        "clauses": {
+          "min_value_ratio": 1.2,
+          "min_budget_reserve": 300000,
+          "max_per_run": 6,
+          "enabled_auto": true
+        }
+      }
+    }
   }
 }

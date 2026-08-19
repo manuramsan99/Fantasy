@@ -373,6 +373,39 @@ def get_position_limits(cfg: dict) -> Optional[dict[int, int]]:
     return {int(k): v for k, v in limits.items()}
 
 
+def apply_pre_matchday_boost(cfg: dict, client: FantasyClient) -> None:
+    """Los días justo antes de que cierre la ventana de la jornada actual
+    (`schedule.days_until_closing`, campo `closingWeekDate` de la API —
+    coincide con cuando arranca la siguiente) son la última oportunidad de
+    arreglar una plantilla floja antes de que toque jugar con ella. Si
+    `safety.pre_matchday_boost.enabled` está activo y estamos dentro de esa
+    ventana, sobrescribe en memoria (no toca config.json) los umbrales de
+    `market`/`clauses` con los valores de `overrides` — más agresivos que
+    los de siempre. Fuera de esa ventana no hace nada: la agresividad
+    normal es la de config.json tal cual."""
+    boost_cfg = cfg.get("safety", {}).get("pre_matchday_boost", {})
+    if not boost_cfg.get("enabled"):
+        return
+
+    days_before = boost_cfg.get("days_before_closing", 1)
+    days_left = schedule_mod.days_until_closing(client)
+    if days_left is None or not (0 <= days_left <= days_before):
+        return
+
+    overrides = boost_cfg.get("overrides", {})
+    for section in ("market", "clauses"):
+        section_overrides = overrides.get(section, {})
+        if section_overrides:
+            cfg.setdefault(section, {}).update(section_overrides)
+
+    log.info(
+        "Empujón pre-jornada ACTIVO: quedan %s día(s) para que cierre la ventana actual. "
+        "Umbrales de mercado/clausulazos más agresivos solo por hoy (config.json no se modifica). "
+        "Desactivable con safety.pre_matchday_boost.enabled=false.",
+        days_left,
+    )
+
+
 def load_trend_index(cfg: dict):
     """Descarga/lee de caché las tendencias reales de precio de
     futbolfantasy.com si `market_trends.enabled` está activo en config.json.
@@ -485,6 +518,8 @@ def main() -> int:
                 reason,
             )
             return 0
+
+    apply_pre_matchday_boost(cfg, client)
 
     position_counts = run_market(
         client, cfg, league_id, team_id, dry_run=dry_run, dump_only=False,
