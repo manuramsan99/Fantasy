@@ -152,6 +152,18 @@ en el mercado.
    lo que sea no se puede determinar la fecha, se trata igual que si hoy
    fuera el día de apertura (por precaución, nunca al revés).
 
+   **Regla real descubierta el 2026-08-20 (no documentada en ningún sitio
+   hasta ahora):** la propia API de LaLiga **rechaza pagar cualquier
+   cláusula si hay un partido empezando en menos de 24h**
+   (`errorCode: '030.01.17'`, HTTP 400 — "It's not allowed to pay the
+   buyout clause if a new fixture is starting in less that one day"). Es
+   decir, los clausulazos están bloqueados en una ventana AÚN MÁS estricta
+   que la de esta pausa de seguridad. El bot ya lo tolera sin romperse
+   (`ApiError` capturado y logueado como fallo normal), pero si ves varios
+   "Fallo al pagar la cláusula" seguidos con ese `errorCode` cerca de un
+   partido, es justo esto — no un bug, y no hace falta reintentarlo hasta
+   que pase esa ventana de 24h.
+
 ## Instalación
 
 ```bash
