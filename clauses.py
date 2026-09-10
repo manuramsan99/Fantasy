@@ -51,7 +51,12 @@ class ClauseTarget:
     team_id: str
     owner_name: str
     is_locked: bool
+    is_shielded: bool = False  # el dueño lo ha BLINDADO -> no se le puede pagar la cláusula
     raw: dict = field(default_factory=dict)
+
+    @property
+    def is_payable_now(self) -> bool:
+        return not self.is_locked and not self.is_shielded
 
 
 @dataclass
@@ -108,6 +113,7 @@ def extract_clause_targets(rival_teams: list[tuple[str, str, dict]]) -> list[Cla
                     team_id=str(team_id),
                     owner_name=owner_name or "?",
                     is_locked=_is_locked(entry.get("buyoutClauseLockedEndTime")),
+                    is_shielded=bool(entry.get("isShielded")),
                     raw=entry,
                 )
             )
@@ -146,7 +152,7 @@ def decide_clausulazos(
 
     candidates: list[tuple[tuple[int, float], ClausulazoDecision]] = []
     for t in targets:
-        if t.is_locked or t.clause_amount <= 0:
+        if t.is_locked or t.is_shielded or t.clause_amount <= 0:
             continue
 
         is_named_target = t.player_name.lower() in target_player_names

@@ -308,6 +308,8 @@ def run_clauses(
                 "owner_name": t.owner_name,
                 "clause_amount": t.clause_amount,
                 "is_locked": t.is_locked,
+                "is_shielded": t.is_shielded,
+                "payable_now": t.is_payable_now,
                 "points": t.points,
             }
             for t in targets
@@ -324,7 +326,7 @@ def run_clauses(
         # de presupuesto, para no gastar una llamada por cada jugador de la liga.
         payable_ids = {
             t.player_id for t in targets
-            if t.player_id and not t.is_locked and 0 < t.clause_amount <= budget
+            if t.player_id and t.is_payable_now and 0 < t.clause_amount <= budget
         }
         clause_forms = form_mod.fetch_player_forms(
             client, league_id, payable_ids, last_n=clauses_cfg.get("recent_form_jornadas", 5)
